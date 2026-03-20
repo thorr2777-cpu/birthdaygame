@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Mini Game 🎮</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      background: linear-gradient(to top right, #caffbf, #9bf6ff);
+      font-family: Arial;
+      text-align: center;
+      overflow: hidden;
+    }
+
+    h2 { 
+      margin-top: 20px; 
+      font-size: 36px; /* BIGGER */
+    }
+
+    #intro {
+      position: absolute;
+      top: 30%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 75%;
+      font-size: 20px; /* BIGGER TEXT */
+      line-height: 1.6;
+    }
+
+    #startBtn, #nextBtn {
+      margin-top: 25px;
+      padding: 14px 28px;
+      font-size: 18px;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      background: #333;
+      color: white;
+    }
+
+    #score { 
+      display: none; 
+      font-size: 28px; /* BIGGER SCORE */
+      margin-top: 15px;
+      font-weight: bold;
+    }
+
+    #basket {
+      display: none;
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 90px;
+    }
+
+    .item {
+      position: absolute;
+      font-size: 65px;
+    }
+
+    #congrats {
+      display: none;
+      font-size: 36px;
+      margin-top: 20px;
+    }
+
+    #nextBtn {
+      display: none;
+    }
+
+    #message {
+      display: none;
+      position: absolute;
+      top: 35%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 70%;
+      font-size: 22px;
+    }
+
+    #finalGift {
+      display: none;
+      font-size: 120px;
+      margin-top: 40px;
+      cursor: pointer;
+    }
+
+    .burst {
+      position: absolute;
+      font-size: 70px;
+      animation: explode 1s ease-out forwards;
+    }
+
+    @keyframes explode {
+      from { transform: scale(0.5); opacity: 1; }
+      to { transform: translateY(-250px) scale(1.5); opacity: 0; }
+    }
+
+    /* +1 / -1 floating effect */
+    .floatingScore {
+      position: absolute;
+      font-size: 40px;
+      font-weight: bold;
+      animation: floatUp 1s ease-out forwards;
+    }
+
+    @keyframes floatUp {
+      from { transform: translateY(0); opacity: 1; }
+      to { transform: translateY(-80px); opacity: 0; }
+    }
+
+    .plus { color: green; }
+    .minus { color: red; }
+
+  </style>
+</head>
+
+<body>
+
+<!-- INTRO -->
+<div id="intro">
+  <h2>Before we start… 😏</h2>
+  <p>
+    Things will fall from the top of the screen.  
+    Catch what you love using the basket 🧺  
+    and avoid the things you don’t.  
+  </p>
+  <p>Reach 10 points to win 🎯</p>
+  <button id="startBtn">Start</button>
+</div>
+
+<div id="score">Score: 0</div>
+<div id="basket">🧺</div>
+
+<div id="congrats">🎉 Congratulations!! 🎉</div>
+<button id="nextBtn">Next ➡️</button>
+
+<div id="message">
+  <p>
+    Happy Birthday Sezi 💖  
+    I hope you have an amazing day.  
+    May God bless you.  
+  </p>
+
+  <div id="finalGift">🎁</div>
+</div>
+
+<script>
+let score = 0;
+let gameActive = false;
+
+let good = ["🍞","🧦","🐶"];
+let bad = ["🐱","🍚"];
+
+let basket = document.getElementById("basket");
+
+// START GAME
+document.getElementById("startBtn").onclick = function() {
+  document.getElementById("intro").style.display = "none";
+  document.getElementById("score").style.display = "block";
+  basket.style.display = "block";
+  gameActive = true;
+};
+
+// MOVE BASKET
+document.addEventListener("mousemove", (e) => {
+  basket.style.left = e.clientX + "px";
+});
+
+document.addEventListener("touchmove", (e) => {
+  basket.style.left = e.touches[0].clientX + "px";
+});
+
+// CREATE FLOATING +1 / -1
+function showFloatingScore(x, y, text, isGood) {
+  let el = document.createElement("div");
+  el.classList.add("floatingScore");
+  el.classList.add(isGood ? "plus" : "minus");
+  el.innerText = text;
+
+  el.style.left = x + "px";
+  el.style.top = y + "px";
+
+  document.body.appendChild(el);
+
+  setTimeout(() => el.remove(), 1000);
+}
+
+// CREATE FALLING ITEMS
+function createItem() {
+  if (!gameActive) return;
+
+  let item = document.createElement("div");
+  item.classList.add("item");
+
+  let isGood = Math.random() < 0.4;
+
+  let emoji = isGood 
+    ? good[Math.floor(Math.random()*good.length)]
+    : bad[Math.floor(Math.random()*bad.length)];
+
+  item.innerHTML = emoji;
+
+  item.style.left = Math.random() * window.innerWidth + "px";
+  item.style.top = "0px";
+
+  document.body.appendChild(item);
+
+  let fall = setInterval(() => {
+    let top = parseInt(item.style.top);
+    item.style.top = top + 5 + "px";
+
+    let itemRect = item.getBoundingClientRect();
+    let basketRect = basket.getBoundingClientRect();
+
+    if (
+      itemRect.bottom > basketRect.top &&
+      itemRect.left < basketRect.right &&
+      itemRect.right > basketRect.left
+    ) {
+      let centerX = itemRect.left;
+      let centerY = itemRect.top;
+
+      if (good.includes(emoji)) {
+        score++;
+        showFloatingScore(centerX, centerY, "+1", true);
+      } else {
+        score = Math.max(0, score - 1);
+        showFloatingScore(centerX, centerY, "-1", false);
+      }
+
+      document.getElementById("score").innerText = "Score: " + score;
+
+      item.remove();
+      clearInterval(fall);
+
+      if (score >= 10) endGame();
+    }
+
+    if (top > window.innerHeight) {
+      item.remove();
+      clearInterval(fall);
+    }
+
+  }, 20);
+}
+
+setInterval(createItem, 800);
+
+// END GAME
+function endGame() {
+  gameActive = false;
+  document.querySelectorAll(".item").forEach(el => el.remove());
+
+  document.getElementById("congrats").style.display = "block";
+  document.getElementById("nextBtn").style.display = "inline-block";
+}
+
+// NEXT BUTTON
+document.getElementById("nextBtn").onclick = function() {
+  document.getElementById("congrats").style.display = "none";
+  this.style.display = "none";
+  document.getElementById("score").style.display = "none";
+  basket.style.display = "none";
+
+  document.getElementById("message").style.display = "block";
+
+  setTimeout(() => {
+    document.getElementById("finalGift").style.display = "block";
+  }, 500);
+};
+
+// FINAL GIFT BURST
+document.getElementById("finalGift").onclick = function() {
+  let rect = this.getBoundingClientRect();
+  let items = ["🍞","🧦"];
+
+  for (let i = 0; i < 25; i++) {
+    let burst = document.createElement("div");
+    burst.classList.add("burst");
+
+    burst.innerHTML = items[Math.floor(Math.random()*items.length)];
+
+    burst.style.left = (rect.left + rect.width/2) + "px";
+    burst.style.top = (rect.top + 80) + "px";
+
+    burst.style.transform += ` translateX(${(Math.random()-0.5)*400}px)`;
+
+    document.body.appendChild(burst);
+
+    setTimeout(() => burst.remove(), 1000);
+  }
+};
+</script>
+
+</body>
+</html>
